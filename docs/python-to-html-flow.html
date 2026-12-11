@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>To-Do List — Python to HTML flow</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#17192F;--muted:#6E7290;--faint:#9A9EB8;--line:#DEE0F0;--bg:#F5F6FB;
+  --purple:#6C5CE7;--purple-soft:#EDE9FF;--purple-line:#C9C0FF;
+  --teal:#0E7490;--teal-soft:#DEF4F8;--teal-line:#A9DDE7;
+  --red:#C7354B;--red-soft:#FDE7EA;--red-line:#F3B8C1;
+  --amber:#A15C07;--amber-soft:#FDF1D8;--green:#057A5C;--green-soft:#DCF5EA;
+  --dark:#13152A;--dark-soft:#252845;--light:#B9BDD8;
+  --mono:"Consolas","Cascadia Mono","Courier New",monospace;
+}
+html,body{margin:0}
+body{background:#E8EAF2;color:var(--ink);font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;font-size:12px;line-height:1.4;-webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{position:relative;width:1123px;height:794px;margin:26px auto;padding:34px 38px 24px;overflow:hidden;background:radial-gradient(620px 430px at 104% -8%,#ECE7FF 0%,rgba(236,231,255,0) 70%),radial-gradient(520px 400px at -8% 108%,#E3F3F7 0%,rgba(227,243,247,0) 72%),var(--bg);box-shadow:0 22px 60px rgba(20,22,45,.16)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:16px}
+.badge{display:inline-flex;padding:5px 11px;border-radius:999px;background:var(--purple-soft);color:var(--purple);font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+h1{margin:9px 0 3px;font-size:30px;line-height:1.12;letter-spacing:-.025em}
+.sub{margin:0;color:var(--muted);font-size:12px}
+.sub code{font-family:var(--mono);color:var(--purple);font-size:11px}
+.pageno{flex:none;padding-top:5px;font-size:9px;letter-spacing:.1em;color:var(--faint);white-space:nowrap}
+
+/* pipeline */
+.pipeline{display:flex;height:400px;margin-top:8px}
+.stage{display:flex;flex-direction:column;min-width:0}
+.w-request{width:198px}.w-python{width:292px}.w-template{width:272px}.w-html{width:172px}
+.stage-head{display:flex;align-items:center;gap:7px;height:24px;margin-bottom:8px;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.step{width:18px;height:18px;flex:none;border-radius:50%;background:var(--ink);color:#fff;font-size:8.5px;display:grid;place-items:center;letter-spacing:0}
+.card{flex:1;min-height:0;display:flex;flex-direction:column;padding:13px 13px 12px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.w-python .card{border-color:var(--purple-line)}
+.w-template .card{background:linear-gradient(180deg,#fff,#FBFAFF);border-color:var(--purple-line)}
+.w-html .card{background:linear-gradient(180deg,#fff,#F8FCFD);border-color:var(--teal-line)}
+.kicker{font-size:8px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.ctitle{font-size:16px;font-weight:700;line-height:1.2;letter-spacing:-.015em;margin:2px 0 10px}
+.ctitle .mono{font-size:15px}
+.flow-arrow{flex:1;min-width:26px;display:flex;flex-direction:column;align-items:center;padding-top:205px}
+.alabel{font:8px var(--mono);color:var(--faint);white-space:nowrap;margin-bottom:5px}
+.hline{position:relative;width:100%;height:2px;border-radius:2px;background:#A0A3C0}
+.hline::after{content:"";position:absolute;right:-1px;top:50%;transform:translateY(-50%);border-left:8px solid #A0A3C0;border-top:5px solid transparent;border-bottom:5px solid transparent}
+
+/* request */
+.mini-bar{display:flex;gap:4px;margin-bottom:9px}
+.mini-bar i{display:block;width:6px;height:6px;border-radius:50%}
+.mini-bar .r{background:#F28B82}.mini-bar .y{background:#F5BF4F}.mini-bar .g{background:#5CC98A}
+.mock-form{display:flex;gap:5px;margin-top:2px}
+.mock-input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px;background:#FAFAFE;font:10px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden}
+.mock-add{padding:8px 10px;border-radius:8px;background:var(--purple);color:#fff;font-size:9.5px;font-weight:700}
+.url-chip{margin-top:12px;padding:7px 8px;border-radius:8px;background:var(--purple-soft);color:var(--purple);font:9.5px/1.45 var(--mono);word-break:break-all}
+.card-note{margin-top:auto;padding-top:10px;color:var(--muted);font-size:9.5px;line-height:1.45}
+.card-note b{color:var(--ink)}
+
+/* python */
+.code{background:#F8F9FE;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:9.2px/1.5 var(--mono);color:#2C2F49;white-space:pre-wrap;word-break:break-word}
+.code.tight{margin-top:7px;padding:5px 8px;font-size:8.8px;color:var(--muted)}
+.var{display:flex;align-items:center;gap:6px;min-height:34px;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:#FAFAFE}
+.var b{font:10px var(--mono);font-weight:700;color:var(--purple)}
+.var .type{font-size:7px;font-weight:700;letter-spacing:.04em;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:1px 4px;background:#fff}
+.var .v{margin-left:auto;font:9.5px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.var.dark{background:var(--dark);border-color:var(--dark)}
+.var.dark b{color:var(--purple-line)}
+.var.dark .v{color:#fff}
+.var.dark .type{background:var(--dark-soft);border-color:#363A58;color:var(--light)}
+.call{margin-top:auto;padding:7px 9px;border-radius:9px;background:var(--dark);color:#DDE0F5;font:8.3px/1.55 var(--mono);white-space:pre-wrap}
+.call .hl{color:#C9C0FF}
+
+/* template */
+.unpack{display:flex;gap:6px;margin-top:7px}
+.u{flex:1;min-width:0;display:flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:#F8F9FE;font:9px var(--mono)}
+.u span{color:var(--faint)}
+.u code{font:9px var(--mono);font-weight:700;color:var(--purple);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u:last-child code{color:var(--teal)}
+.maplist{margin-top:10px;border-top:1px dashed #D9DBEC}
+.mrow{display:grid;grid-template-columns:minmax(0,1.15fr) 12px minmax(0,.9fr) 40px;gap:4px;align-items:center;padding:5px 0;border-bottom:1px dashed #E6E8F3}
+.mrow code{font:8.4px var(--mono);color:#4D5068;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .ar{color:var(--faint);font-size:9px;text-align:center}
+.mrow b{font:8.6px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .mlabel{font-size:6.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);text-align:right}
+.purple{color:var(--purple)!important}.teal{color:var(--teal)!important}.red{color:var(--red)!important}
+
+/* html response */
+.browser{border:1px solid var(--line);border-radius:10px;background:#FAFAFE;overflow:hidden}
+.browser-top{display:flex;align-items:center;gap:4px;padding:6px 8px;background:#fff;border-bottom:1px solid var(--line)}
+.b-dot{width:5px;height:5px;border-radius:50%;background:#E3E5F0}
+.b-url{margin-left:auto;font:6.5px var(--mono);color:var(--faint)}
+.browser-row{display:flex;align-items:center;gap:5px;margin:8px;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.b-num{width:18px;height:18px;flex:none;border-radius:5px;background:var(--purple-soft);color:var(--purple);font:8px var(--mono);font-weight:700;display:grid;place-items:center}
+.b-text{flex:1;font:9px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-x{font-size:10px;color:var(--faint)}
+.b-link{display:block;margin:0 8px 8px;padding:4px 6px;border-radius:5px;background:var(--teal-soft);color:var(--teal);font:7.5px var(--mono);text-align:center}
+
+/* value mapping strip */
+.mapping{display:flex;align-items:stretch;gap:16px;height:140px;margin-top:16px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.map-head{width:196px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:3px;padding-right:14px;border-right:1px solid #EEF0F8}
+.map-head .kicker{color:var(--purple)}
+.map-head h2{margin:0;font-size:14.5px;line-height:1.25;letter-spacing:-.01em}
+.map-cols{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.map-col{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 10px;background:#FAFAFE;border:1px solid var(--line);border-radius:10px}
+.m-title{font-size:7px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.m-flow{display:flex;align-items:center;gap:4px;font:8.6px var(--mono);flex-wrap:wrap}
+.chip{padding:2px 5px;border:1px solid var(--line);border-radius:5px;background:#fff;white-space:nowrap}
+.chip.code{color:var(--purple);font-weight:700}
+.chip.code.teal{color:var(--teal)}
+.chip.out{background:var(--purple-soft);border-color:var(--purple-line);color:var(--purple);font-weight:700}
+.chip.out.teal{background:var(--teal-soft);border-color:var(--teal-line);color:var(--teal)}
+.chip.out.red{background:var(--red-soft);border-color:var(--red-line);color:var(--red)}
+.m-flow .ar{color:var(--faint)}
+.m-note{font-size:7.5px;color:var(--muted)}
+
+/* routes page */
+.lanes{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+.lane{display:flex;height:146px;border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden}
+.lane-tag{width:86px;flex:none;display:flex;flex-direction:column;justify-content:center;padding:0 13px;gap:2px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.lane-tag small{font-size:7px;font-weight:600;letter-spacing:.02em;text-transform:none;opacity:.7}
+.lane.add .lane-tag{background:var(--purple-soft);color:var(--purple)}
+.lane.one .lane-tag{background:var(--red-soft);color:var(--red)}
+.lane.all .lane-tag{background:var(--amber-soft);color:var(--amber)}
+.lane-flow{flex:1;min-width:0;display:flex;align-items:center;padding:11px 12px}
+.mc{height:112px;flex:none;min-width:0;display:flex;flex-direction:column;padding:8px 9px;background:#FBFBFE;border:1px solid var(--line);border-radius:11px}
+.mc.browser{width:150px}.mc.req{width:174px}.mc.mem{width:318px}.mc.out{width:180px}
+.m-label{font-size:7px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.mc code{font-family:var(--mono)}
+.mini-arrow{flex:1;min-width:20px;height:2px;margin:0 7px;align-self:center;background:#B9BCD2;position:relative}
+.mini-arrow::after{content:"";position:absolute;right:-1px;top:50%;transform:translateY(-50%);border-left:7px solid #B9BCD2;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.brow{display:flex;align-items:center;gap:4px;margin-top:5px;padding:6px;border:1px solid var(--line);border-radius:7px;background:#fff;font:8.5px var(--mono)}
+.brow .n{width:16px;height:16px;flex:none;border-radius:4px;background:var(--purple-soft);color:var(--purple);font-size:7px;font-weight:700;display:grid;place-items:center}
+.brow.red .n{background:var(--red-soft);color:var(--red)}
+.brow .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .x{color:var(--faint);font-size:10px}
+.requrl{padding:4px 6px;border-radius:6px;background:var(--purple-soft);color:var(--purple);font:8.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reqfn{margin-top:5px;font:9.5px var(--mono);font-weight:700;color:var(--ink)}
+.reqnote{margin-top:auto;font-size:7.5px;color:var(--muted)}
+.vline{display:flex;align-items:center;gap:5px;min-width:0}
+.vlbl{width:37px;flex:none;font-size:6.5px;font-weight:700;letter-spacing:.08em;color:var(--faint)}
+.vline code{font-size:8px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vline.after code{font-weight:700}
+.mut{margin:4px 0 3px 42px;font:7.5px var(--mono);font-weight:700;color:var(--green)}
+.mc.note{margin-top:auto;font-size:7.5px;color:var(--muted)}
+.srow{display:flex;align-items:center;gap:4px;margin-top:4px;padding:4px 5px;border:1px solid var(--line);border-radius:6px;background:#fff;font:8px var(--mono)}
+.srow .n{width:14px;height:14px;flex:none;border-radius:3px;background:var(--purple-soft);color:var(--purple);font-size:6.5px;font-weight:700;display:grid;place-items:center}
+.srow .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .x{color:var(--faint)}
+.empty-mini{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:4px}
+.empty-mini .ck{width:26px;height:26px;border-radius:8px;background:var(--purple-soft);display:grid;place-items:center;color:var(--purple);font-size:13px;font-weight:700}
+.empty-mini b{font-size:9px}
+.empty-mini small{font-size:7px;color:var(--muted)}
+
+/* lifetimes */
+.life{display:flex;align-items:stretch;gap:14px;height:104px;margin-top:16px;padding:11px 14px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.life-head{width:150px;flex:none;display:flex;flex-direction:column;justify-content:center;padding-right:12px;border-right:1px solid #EEF0F8}
+.life-head .kicker{color:var(--purple)}
+.life-head h2{margin:3px 0 0;font-size:13px;line-height:1.25;letter-spacing:-.01em}
+.life-grid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.life-card{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:6px 8px;background:#FAFAFE;border:1px solid var(--line);border-radius:9px}
+.lc-top{display:flex;align-items:center;gap:5px}
+.life-card code{font:9.5px var(--mono);font-weight:700;color:var(--purple)}
+.life-card .lt{font-size:6.5px;color:var(--faint);border:1px solid var(--line);border-radius:3px;padding:0 3px;background:#fff}
+.life-card b{font-size:9px}
+.life-card small{font-size:7.5px;color:var(--muted)}
+.life-card.dark{background:var(--dark);border-color:var(--dark)}
+.life-card.dark code{color:var(--purple-line)}
+.life-card.dark b{color:#fff}
+.life-card.dark small{color:var(--light)}
+.life-card.dark .lt{background:var(--dark-soft);border-color:#363A58;color:var(--light)}
+
+.footer{position:absolute;left:38px;right:38px;bottom:18px;display:flex;justify-content:space-between;gap:20px;padding-top:7px;border-top:1px solid var(--line);color:var(--faint);font:8.5px var(--mono);letter-spacing:.02em}
+
+@page{size:297mm 210mm;margin:0}
+@media print{
+  body{background:#fff}
+  .page{margin:0;box-shadow:none;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<div class="page">
+  <div class="top">
+    <div>
+      <span class="badge">To-do list · Flask + Jinja</span>
+      <h1>How values travel from Python to HTML</h1>
+      <p class="sub">One add-task round trip, traced with the real variable names and values.</p>
+    </div>
+    <div class="pageno">PYTHON → HTML&nbsp;&nbsp;·&nbsp;&nbsp;01 / 02</div>
+  </div>
+
+  <div class="pipeline">
+
+    <!-- 1. browser request -->
+    <div class="stage w-request">
+      <div class="stage-head"><span class="step">1</span> Browser</div>
+      <div class="card">
+        <div class="mini-bar"><i class="r"></i><i class="y"></i><i class="g"></i></div>
+        <div class="kicker">Request</div>
+        <div class="ctitle">Type a task</div>
+        <div class="mock-form">
+          <div class="mock-input">Buy milk</div>
+          <div class="mock-add">Add</div>
+        </div>
+        <div class="url-chip">GET /?task=Buy milk</div>
+        <div class="card-note">The form sends the task in the URL's query string.</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow"><span class="alabel">task</span><div class="hline"></div></div>
+
+    <!-- 2. python -->
+    <div class="stage w-python">
+      <div class="stage-head"><span class="step">2</span> Python · main.py</div>
+      <div class="card">
+        <div class="kicker">Route "/"</div>
+        <div class="ctitle"><span class="mono">home()</span></div>
+        <div class="code">task = request.args.get("task", "").strip()</div>
+        <div class="var"><b>task</b><span class="type">str</span><span class="v">"Buy milk"</span></div>
+        <div class="code tight">if task:
+    val.append(task)
+    return redirect("/")</div>
+        <div class="var dark"><b>val</b><span class="type">list</span><span class="v">["Buy milk"]</span></div>
+        <div class="call"><span class="hl"># browser calls / again (no task)</span>
+render_template(
+  "index.html",
+  <span class="hl">task=task</span>,
+  <span class="hl">val=val</span>,
+  <span class="hl">enumerate=enumerate</span>
+)</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow"><span class="alabel">val</span><div class="hline"></div></div>
+
+    <!-- 3. template -->
+    <div class="stage w-template">
+      <div class="stage-head"><span class="step">3</span> Template · Jinja</div>
+      <div class="card">
+        <div class="kicker">index.html</div>
+        <div class="ctitle">Loop the list</div>
+        <div class="code">{% for i, j in enumerate(val) %}</div>
+        <div class="unpack">
+          <div class="u"><span>i</span><code>0</code></div>
+          <div class="u"><span>j</span><code>"Buy milk"</code></div>
+        </div>
+        <div class="maplist">
+          <div class="mrow"><code>{{ i + 1 }}</code><span class="ar">→</span><b class="purple">1</b><span class="mlabel">number</span></div>
+          <div class="mrow"><code>{{ j }}</code><span class="ar">→</span><b class="teal">Buy milk</b><span class="mlabel">text</span></div>
+          <div class="mrow"><code>index = i</code><span class="ar">→</span><b class="red">/delete/0</b><span class="mlabel">link</span></div>
+        </div>
+        <div class="card-note">The loop only reads <b>val</b> and <b>enumerate</b>. <b>task</b> is passed too, but unused.</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow"><span class="alabel">HTML</span><div class="hline"></div></div>
+
+    <!-- 4. html -->
+    <div class="stage w-html">
+      <div class="stage-head"><span class="step">4</span> Browser</div>
+      <div class="card">
+        <div class="kicker">Response</div>
+        <div class="ctitle">Rendered HTML</div>
+        <div class="browser">
+          <div class="browser-top"><span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span><span class="b-url">localhost:5000</span></div>
+          <div class="browser-row"><span class="b-num">1</span><span class="b-text">Buy milk</span><span class="b-x">×</span></div>
+          <div class="b-link">/delete/0</div>
+        </div>
+        <div class="card-note">One item <b>j</b> becomes one row.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- mapping strip -->
+  <div class="mapping">
+    <div class="map-head">
+      <div class="kicker">Inside one loop pass</div>
+      <h2>Each value maps to one part of the row</h2>
+    </div>
+    <div class="map-cols">
+      <div class="map-col">
+        <div class="m-title">Number badge</div>
+        <div class="m-flow"><span class="chip">i = 0</span><span class="ar">→</span><span class="chip code">{{ i + 1 }}</span><span class="ar">→</span><span class="chip out">1</span></div>
+        <div class="m-note">index + 1, so counting starts at 1</div>
+      </div>
+      <div class="map-col">
+        <div class="m-title">Task text</div>
+        <div class="m-flow"><span class="chip">j = "Buy milk"</span><span class="ar">→</span><span class="chip code teal">{{ j }}</span><span class="ar">→</span><span class="chip out teal">Buy milk</span></div>
+        <div class="m-note">the loop value is printed as text</div>
+      </div>
+      <div class="map-col">
+        <div class="m-title">Delete link</div>
+        <div class="m-flow"><span class="chip">i = 0</span><span class="ar">→</span><span class="chip code red">index = i</span><span class="ar">→</span><span class="chip out red">/delete/0</span></div>
+        <div class="m-note">the same index goes back in the URL</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer"><span>main.py → render_template() → index.html → HTML</span><span>1 / 2</span></div>
+</div>
+
+<style>
+/* page 2 tweaks */
+.p2 .lane{height:142px}
+.p2 .mc{height:116px}
+.p2 .mc>*{flex:none}
+.p2 .mc.browser{width:140px}
+.p2 .mc.req{width:156px}
+.p2 .mc.mem{width:322px}
+.p2 .mc.out{width:180px}
+.p2 .mc .m-label{margin-bottom:3px}
+.p2 .brow{margin-top:3px;padding:5px 6px}
+.p2 .requrl{margin-top:5px}
+.p2 .srow{margin-top:3px;padding:3px 6px;font-size:7.8px}
+.p2 .srow .n{width:13px;height:13px;font-size:6px}
+.p2 .empty-mini{height:auto;flex:1}
+.p2 .note{margin-top:auto;font-size:7.5px;line-height:1.35;color:var(--muted)}
+.p2 .lanes{gap:12px;margin-top:4px}
+.p2 .life{margin-top:14px;height:104px}
+.p2 .footer{left:38px;right:38px}
+.p2 h1 .val{font-family:var(--mono);font-weight:700;color:var(--purple);letter-spacing:-.04em}
+</style>
+
+<!-- ============================ PAGE 2 ============================ -->
+<div class="page p2">
+  <div class="top">
+    <div>
+      <span class="badge">Mutation routes</span>
+      <h1>Where <span class="val">val</span> changes</h1>
+      <p class="sub">Same global list, three routes. Each lane reads the value, changes it, then sends the browser back to <code>/</code>.</p>
+    </div>
+    <div class="pageno">VALUES → MUTATION&nbsp;&nbsp;·&nbsp;&nbsp;02 / 02</div>
+  </div>
+
+  <div class="lanes">
+
+    <!-- ADD -->
+    <div class="lane add">
+      <div class="lane-tag">Add<small>append one</small></div>
+      <div class="lane-flow">
+        <div class="mc browser">
+          <div class="m-label">Form submit</div>
+          <div class="brow"><span class="n">+</span><span class="t">Email</span><span class="x">Add</span></div>
+          <div class="requrl">GET /?task=Email</div>
+          <div class="note">input value → query string</div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc req">
+          <div class="m-label">main.py · route "/"</div>
+          <div class="reqfn">home()</div>
+          <div class="requrl">task = "Email"</div>
+          <div class="reqnote">task is truthy → <b>if task:</b></div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc mem">
+          <div class="m-label">Global list · val</div>
+          <div class="vline"><span class="vlbl">BEFORE</span><code>["Buy milk", "Ship UI"]</code></div>
+          <div class="mut">val.append(task) &nbsp;→&nbsp; +1 item</div>
+          <div class="vline after"><span class="vlbl">AFTER</span><code>["Buy milk", "Ship UI", "Email"]</code></div>
+          <div class="note">same list, one item longer</div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc out">
+          <div class="m-label">HTML · after redirect</div>
+          <div class="srow"><span class="n">1</span><span class="t">Buy milk</span><span class="x">×</span></div>
+          <div class="srow"><span class="n">2</span><span class="t">Ship UI</span><span class="x">×</span></div>
+          <div class="srow"><span class="n">3</span><span class="t">Email</span><span class="x">×</span></div>
+          <div class="note">3 rows</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DELETE ONE -->
+    <div class="lane one">
+      <div class="lane-tag">Delete one<small>pop index</small></div>
+      <div class="lane-flow">
+        <div class="mc browser">
+          <div class="m-label">Click × on row 2</div>
+          <div class="brow red"><span class="n">2</span><span class="t">Ship UI</span><span class="x">×</span></div>
+          <div class="requrl">GET /delete/1</div>
+          <div class="note">row number 2 → index 1</div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc req">
+          <div class="m-label">main.py · delete_task</div>
+          <div class="reqfn">delete_task(1)</div>
+          <div class="requrl">0 &lt;= 1 &lt; 3 &nbsp;→&nbsp; True</div>
+          <div class="reqnote">guard passes, so it is safe to pop</div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc mem">
+          <div class="m-label">Global list · val</div>
+          <div class="vline"><span class="vlbl">BEFORE</span><code>["Buy milk", "Ship UI", "Email"]</code></div>
+          <div class="mut">val.pop(1) &nbsp;→&nbsp; "Ship UI" removed</div>
+          <div class="vline after"><span class="vlbl">AFTER</span><code>["Buy milk", "Email"]</code></div>
+          <div class="note">later items shift left</div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc out">
+          <div class="m-label">HTML · after redirect</div>
+          <div class="srow"><span class="n">1</span><span class="t">Buy milk</span><span class="x">×</span></div>
+          <div class="srow"><span class="n">2</span><span class="t">Email</span><span class="x">×</span></div>
+          <div class="note">2 rows · links rebuilt</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DELETE ALL -->
+    <div class="lane all">
+      <div class="lane-tag">Delete all<small>clear list</small></div>
+      <div class="lane-flow">
+        <div class="mc browser">
+          <div class="m-label">Click button</div>
+          <div class="brow"><span class="n">×</span><span class="t">Clear all</span></div>
+          <div class="requrl">GET /delete</div>
+          <div class="note">no index needed</div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc req">
+          <div class="m-label">main.py · route "/delete"</div>
+          <div class="reqfn">delete()</div>
+          <div class="requrl">val.clear()</div>
+          <div class="reqnote">empties the list in one call</div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc mem">
+          <div class="m-label">Global list · val</div>
+          <div class="vline"><span class="vlbl">BEFORE</span><code>["Buy milk", "Ship UI", "Email"]</code></div>
+          <div class="mut">val.clear() &nbsp;→&nbsp; 0 items</div>
+          <div class="vline after"><span class="vlbl">AFTER</span><code>[]</code></div>
+          <div class="note">same object, now empty</div>
+        </div>
+        <div class="mini-arrow"></div>
+        <div class="mc out">
+          <div class="m-label">HTML · after redirect</div>
+          <div class="empty-mini">
+            <div class="ck">✓</div>
+            <b>All clear</b>
+            <small>{% else %} branch</small>
+          </div>
+          <div class="note">0 rows · empty state</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- lifetimes -->
+  <div class="life">
+    <div class="life-head">
+      <div class="kicker">Lifetime</div>
+      <h2>How long each value lives</h2>
+    </div>
+    <div class="life-grid">
+      <div class="life-card">
+        <div class="lc-top"><code>task</code><span class="lt">str</span></div>
+        <b>"Email"</b>
+        <small>one home() call, then gone</small>
+      </div>
+      <div class="life-card dark">
+        <div class="lc-top"><code>val</code><span class="lt">list</span></div>
+        <b>3 → 0 items</b>
+        <small>lives in the server process</small>
+      </div>
+      <div class="life-card">
+        <div class="lc-top"><code>i, j</code><span class="lt">loop</span></div>
+        <b>1 · "Ship UI"</b>
+        <small>Jinja recreates them per row</small>
+      </div>
+      <div class="life-card">
+        <div class="lc-top"><code>index</code><span class="lt">int</span></div>
+        <b>1</b>
+        <small>read from the URL once</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer"><span>val is a global list · every mutation ends with redirect("/")</span><span>2 / 2</span></div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070810">
+    <title>My Tasks · To-Do List</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- Two soft glowing circles behind the card. Decoration only, not clickable. -->
+    <div class="glow glow--one" aria-hidden="true"></div>
+    <div class="glow glow--two" aria-hidden="true"></div>
+
+    <!-- The main glass card that holds the whole app -->
+    <main class="card">
+
+        <!-- ==============================
+             HEADER: title + "Clear all"
+             ============================== -->
+        <header class="card__header">
+            <div class="brand">
+
+                <!-- Purple square with a check mark (the check is drawn by CSS) -->
+                <span class="brand__icon" aria-hidden="true">
+                    <span class="icon-check"></span>
+                </span>
+
+                <div class="brand__text">
+                    <h1>My Tasks</h1>
+
+                    <!--
+                        val|length  = number of tasks in the list
+                        The "if" part means: show "task" when there is 1,
+                        otherwise show "tasks".
+                    -->
+                    <p class="brand__meta">
+                        {{ val|length }} {{ 'task' if val|length == 1 else 'tasks' }} &middot; stay focused
+                    </p>
+                </div>
+            </div>
+
+            <!--
+                This button is shown ONLY when the list is not empty.
+                It links to /delete, and main.py clears the whole list there.
+            -->
+            {% if val %}
+            <a href="{{ url_for('delete') }}" class="btn-clear" aria-label="Delete all tasks">
+                <span title="Delete All">Clear all</span>
+            </a>
+            {% endif %}
+        </header>
+
+        <!-- ==============================
+             ADD FORM: input + Add button
+             ============================== -->
+        <!--
+            When you press Add (or Enter), the form opens  /?task=your+text
+            and main.py adds that text to the list.
+        -->
+        <form action="/" method="get" class="add-form">
+            <div class="field">
+
+                <!-- Small plus icon, drawn with CSS (decoration only) -->
+                <span class="field__icon" aria-hidden="true"></span>
+
+                <!--
+                    The text box.
+                    name="task" is the name Python reads with request.args.get("task").
+                    script.js puts the blinking cursor here when the page loads.
+                -->
+                <input type="text" class="input_1" id="input_1" placeholder="What needs to be done?" name="task" required autocomplete="off">
+            </div>
+
+            <!-- Submit button: sends the form to / -->
+            <button class="button_1" type="submit">
+                <span>Add</span>
+                <!-- Arrow icon, drawn with CSS (decoration only) -->
+                <span class="btn-arrow" aria-hidden="true"></span>
+            </button>
+        </form>
+
+        <!-- ==============================
+             TASK LIST
+             ============================== -->
+        <section class="tasks" aria-label="Task list">
+
+            <!-- If there are tasks, show them in a list -->
+            {% if val %}
+            <ul class="tasks__list">
+
+                <!--
+                    Loop through every task in "val".
+                    i = position (0, 1, 2, ...)
+                    j = the task text
+                    The style value gives each row a slightly longer animation delay.
+                -->
+                {% for i, j in enumerate(val) %}
+                <li class="task" style="--i: {{ i }}">
+
+                    <!-- Number badge. i + 1 makes it start at 1 instead of 0. -->
+                    <span class="task__num" aria-hidden="true">{{ i + 1 }}</span>
+
+                    <!-- The actual task text -->
+                    <span class="task__text">{{ j }}</span>
+
+                    <!--
+                        Delete link for this one task.
+                        It opens /delete/0, /delete/1, etc. and main.py removes
+                        the matching item from the list.
+                    -->
+                    <a href="{{ url_for('delete_task', index=i) }}" class="task__delete" aria-label="Delete task: {{ j }}" title="Delete task">
+                        <!-- Small X icon, drawn with CSS -->
+                        <span class="icon-x" aria-hidden="true"></span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <!-- If the list is empty, show a friendly message instead of the list -->
+            {% else %}
+            <div class="empty">
+
+                <!-- Big check mark inside a rounded square (drawn with CSS) -->
+                <span class="empty__icon" aria-hidden="true">
+                    <span class="icon-check icon-check--lg"></span>
+                </span>
+
+                <h2>All clear</h2>
+                <p>No tasks yet. Add your first one above and start checking things off.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- ==============================
+             FOOTER: small hint
+             ============================== -->
+        <footer class="card__footer">
+            <!-- Green status dot (CSS only) -->
+            <span class="card__dot" aria-hidden="true"></span>
+            <span>Press Enter to add a task</span>
+        </footer>
+    </main>
+
+    <!-- Loads script.js: it only focuses the input box when the page opens -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
